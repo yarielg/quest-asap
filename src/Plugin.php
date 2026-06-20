@@ -26,6 +26,7 @@ final class Plugin {
 
 		( new WooCommerce\PriceDisplay( $sap ) )->register();
 		( new WooCommerce\StockAvailability() )->register();
+		( new Quote\Manager() )->register();
 
 		( new Ajax\PriceHandler( $sap ) )->register();
 		( new Ajax\StockHandler( $sap ) )->register();
