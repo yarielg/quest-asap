@@ -106,12 +106,12 @@ class Manager {
 			<button type="button" class="qt-btn qt-btn--primary qt-btn--lg quest-add-to-quote" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
 				<?php echo $in_quote ? esc_html__( 'Update Quote', 'quest-asap' ) : esc_html__( 'Add to Quote', 'quest-asap' ); ?>
 			</button>
-			<?php if ( $in_quote ) : ?>
-				<p class="quest-quote-actions__status"><?php esc_html_e( 'This product is in your quote.', 'quest-asap' ); ?>
-					<a href="<?php echo esc_url( wc_get_account_endpoint_url( 'quote' ) ); ?>"><?php esc_html_e( 'View Quote', 'quest-asap' ); ?></a>
-				</p>
-			<?php endif; ?>
 		</div>
+		<?php if ( $in_quote ) : ?>
+			<p class="quest-quote-actions__status"><?php esc_html_e( 'This product is in your quote.', 'quest-asap' ); ?>
+				<a href="<?php echo esc_url( wc_get_account_endpoint_url( 'quote' ) ); ?>"><?php esc_html_e( 'View Quote', 'quest-asap' ); ?></a>
+			</p>
+		<?php endif; ?>
 		<?php
 	}
 
