@@ -100,10 +100,10 @@ class Manager {
 		?>
 		<div class="quest-quote-actions" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
 			<div class="quest-quote-actions__qty">
-				<label for="quest-quote-qty"><?php esc_html_e( 'Quantity:', 'quest-asap' ); ?></label>
+				<label for="quest-quote-qty"><?php esc_html_e( 'Qty', 'quest-asap' ); ?></label>
 				<input type="number" id="quest-quote-qty" min="1" value="1" class="quest-quote-actions__input">
 			</div>
-			<button type="button" class="qt-btn qt-btn--primary qt-btn--lg qt-btn--block quest-add-to-quote" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
+			<button type="button" class="qt-btn qt-btn--primary qt-btn--lg quest-add-to-quote" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
 				<?php echo $in_quote ? esc_html__( 'Update Quote', 'quest-asap' ) : esc_html__( 'Add to Quote', 'quest-asap' ); ?>
 			</button>
 			<?php if ( $in_quote ) : ?>
