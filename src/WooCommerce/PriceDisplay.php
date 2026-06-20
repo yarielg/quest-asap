@@ -21,13 +21,14 @@ class PriceDisplay {
 	}
 
 	public function filter_price_html( string $price_html, \WC_Product $product ): string {
-		if ( function_exists( 'quest_is_catalog_mode' ) && quest_is_catalog_mode() ) {
-			return '';
-		}
+		$sku          = $product->get_sku();
+		$logged_in    = is_user_logged_in();
+		$catalog_mode = function_exists( 'quest_is_catalog_mode' ) && quest_is_catalog_mode();
 
-		$sku = $product->get_sku();
-
-		if ( ! is_user_logged_in() ) {
+		if ( ! $logged_in ) {
+			if ( $catalog_mode ) {
+				return '';
+			}
 			$url = function_exists( 'quest_account_url' ) ? quest_account_url() : home_url( '/my-account/' );
 			return '<a href="' . esc_url( $url ) . '" class="quest-login-price">' . esc_html__( 'Login for Pricing', 'quest-asap' ) . '</a>';
 		}
@@ -42,9 +43,10 @@ class PriceDisplay {
 			|| in_array( 'administrator', (array) $user->roles, true );
 
 		if ( ! $is_dealer ) {
-			return $price_html;
+			return $catalog_mode ? '' : $price_html;
 		}
 
+		// Dealer with price list — show SAP price regardless of catalog mode
 		$price_list = get_user_meta( $user->ID, 'price_list', true );
 
 		if ( ! $price_list ) {

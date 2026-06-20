@@ -19,6 +19,7 @@
       if (data.success) {
         btn.textContent = 'Added!';
         btn.classList.add('quest-add-to-quote--added');
+        showToast(data.data.message, data.data.count);
         setTimeout(function () {
           btn.textContent = 'Update Quote';
           btn.classList.remove('quest-add-to-quote--added');
@@ -104,6 +105,35 @@
       if (callback) callback(data);
     };
     xhr.send(body);
+  }
+
+  function showToast(message, count) {
+    var existing = document.querySelector('.quest-quote-toast');
+    if (existing) existing.remove();
+
+    var toast = document.createElement('div');
+    toast.className = 'quest-quote-toast';
+    toast.innerHTML = '<div class="quest-quote-toast__icon">'
+      + '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+      + '</div>'
+      + '<div class="quest-quote-toast__text">'
+      + '<strong>' + escHtml(message) + '</strong>'
+      + '<span>' + count + ' item' + (count !== 1 ? 's' : '') + ' in your quote</span>'
+      + '</div>'
+      + '<a href="' + questQuote.quoteUrl + '" class="quest-quote-toast__link">View Quote &rarr;</a>';
+
+    document.body.appendChild(toast);
+    setTimeout(function () { toast.classList.add('quest-quote-toast--visible'); }, 10);
+    setTimeout(function () {
+      toast.classList.remove('quest-quote-toast--visible');
+      setTimeout(function () { toast.remove(); }, 300);
+    }, 5000);
+  }
+
+  function escHtml(str) {
+    var el = document.createElement('span');
+    el.textContent = str;
+    return el.innerHTML;
   }
 
   function updateEmptyState() {

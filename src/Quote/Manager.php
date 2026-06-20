@@ -58,10 +58,12 @@ class Manager {
 				[ 'strategy' => 'defer', 'in_footer' => true ]
 			);
 
+			$account_url = function_exists( 'quest_account_url' ) ? quest_account_url() : home_url( '/my-account/' );
 			wp_localize_script( 'quest-asap-quote', 'questQuote', [
 				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( 'quest_asap_nonce' ),
-				'loginUrl' => function_exists( 'quest_account_url' ) ? quest_account_url() : home_url( '/my-account/' ),
+				'loginUrl' => $account_url,
+				'quoteUrl' => function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'quote' ) : $account_url . 'quote/',
 			] );
 		}
 	}
