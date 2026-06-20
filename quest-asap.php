@@ -1,50 +1,54 @@
-<?php 
-/*
-*
-* @package yariko
+<?php
+/**
+ * Plugin Name:  Quest SAP Integration
+ * Plugin URI:   https://questtechnologyintl.com
+ * Description:  SAP integration for dealer pricing, stock availability, and dealer account management.
+ * Version:      2.0.0
+ * Author:       Quest Technology International
+ * Requires PHP: 8.0
+ * WC requires at least: 8.0
+ * WC tested up to: 10.7
+ * Text Domain:  quest-asap
+ */
 
+defined( 'ABSPATH' ) || exit;
 
-Plugin Name:  QUEST-SAP
-Plugin URI:   http://webreadynow.com/plugins/the-first/
-Description:  this is a description
-Version:      1.0
-Author:       Yariko
-Author URI:   http://webreadynow.com/author/yariko
-License:      GPLv2 or later
-License URI:  https://www.gnu.org/licenses/gpl-2.0.html
-Text Domain:  wporg
-Domain Path:  /languages
-*/
+define( 'QUEST_ASAP_VERSION', '2.0.0' );
+define( 'QUEST_ASAP_DIR', plugin_dir_path( __FILE__ ) );
+define( 'QUEST_ASAP_URL', plugin_dir_url( __FILE__ ) );
 
-/*
-This program is free software; you can redistribute it and/or
-modify it under the terms of the GNU General Public License
-as published by the Free Software Foundation; either version 2
-of the License, or (at your option) any later version.
+spl_autoload_register( function ( string $class ): void {
+	$prefix = 'QuestAsap\\';
+	if ( strncmp( $prefix, $class, strlen( $prefix ) ) !== 0 ) {
+		return;
+	}
+	$relative = substr( $class, strlen( $prefix ) );
+	$file     = QUEST_ASAP_DIR . 'src/' . str_replace( '\\', '/', $relative ) . '.php';
+	if ( file_exists( $file ) ) {
+		require $file;
+	}
+} );
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+add_action( 'plugins_loaded', function (): void {
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		add_action( 'admin_notices', function (): void {
+			echo '<div class="notice notice-error"><p><strong>Quest SAP</strong> requires WooCommerce to be installed and active.</p></div>';
+		} );
+		return;
+	}
+	QuestAsap\Plugin::instance()->init();
+} );
 
-You should have received a copy of the GNU General Public License
-along with this program; if not, write to the Free Software
-Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+register_activation_hook( __FILE__, function (): void {
+	QuestAsap\Plugin::activate();
+} );
 
-Copyright 2005-2015 Automattic, Inc.
-*/
-
-defined('ABSPATH') or die('You do not have access, sally human!!!'); //for security
-
-if( file_exists( dirname( __FILE__ ) . '/vendor/autoload.php') ){
-	require_once  dirname( __FILE__ ) . '/vendor/autoload.php';//carga dinamica de clases en php
-}
-
-define('PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
-define('PLUGIN_URL' , plugin_dir_url(  __FILE__  ) );
-
-if( class_exists( 'Inc\\Init' ) ){
-	Inc\Init::register_services();
-	register_activation_hook( __FILE__ , array('Inc\\Base\\Activate','activate') ); 
-}
-
+add_action( 'before_woocommerce_init', function (): void {
+	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+			'custom_order_tables',
+			__FILE__,
+			true
+		);
+	}
+} );

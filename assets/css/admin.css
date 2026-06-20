@@ -1,0 +1,56 @@
+/* Quest SAP Admin Styles */
+
+.quest-sap-settings .form-table th {
+  width: 180px;
+}
+
+.quest-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.quest-status--pending {
+  background: #FEF3CD;
+  color: #856404;
+}
+
+.quest-status--approved {
+  background: #D4EDDA;
+  color: #155724;
+}
+
+.quest-status--rejected {
+  background: #F8D7DA;
+  color: #721C24;
+}
+
+.quest-status--active-text {
+  color: #155724;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.quest-sap-dealers .wp-list-table .column-actions {
+  white-space: nowrap;
+}
+
+.quest-sap-dealers .wp-list-table .column-actions .button {
+  margin-right: 4px;
+}
+
+.quest-sap-dealers .wp-list-table .column-status {
+  width: 100px;
+}
+
+.quest-sap-dealers .wp-list-table .column-registered {
+  width: 120px;
+}
+
+.quest-sap-dealers .wp-list-table .column-price_list {
+  width: 100px;
+}
