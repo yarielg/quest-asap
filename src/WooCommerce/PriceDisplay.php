@@ -46,7 +46,11 @@ class PriceDisplay {
 			return $catalog_mode ? '' : $price_html;
 		}
 
-		// Dealer with price list — show SAP price regardless of catalog mode
+		// Dealer with price list — only show SAP price on single product page
+		if ( ! is_product() ) {
+			return '';
+		}
+
 		$price_list = get_user_meta( $user->ID, 'price_list', true );
 
 		if ( ! $price_list ) {
@@ -63,7 +67,7 @@ class PriceDisplay {
 		$contact = home_url( '/contact-us/' );
 
 		return '<span class="quest-price" data-sku="' . esc_attr( $sku ) . '" data-contact="' . esc_attr( $contact ) . '">'
-			. '<span class="quest-price__loading">' . esc_html__( 'Calculating Price', 'quest-asap' ) . '<span class="quest-price__dots"></span></span>'
+			. '<span class="quest-price__loading">' . esc_html__( 'Fetching Price', 'quest-asap' ) . '<span class="quest-price__dots"></span></span>'
 			. '</span>';
 	}
 

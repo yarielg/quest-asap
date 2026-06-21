@@ -56,6 +56,8 @@
 
       if (info && info.found && info.formatted) {
         el.innerHTML = '<span class="quest-price__value">' + escHtml(info.formatted) + '</span>';
+      } else if (isLoop(el)) {
+        el.innerHTML = '';
       } else {
         replaceWithCta(el);
       }
@@ -69,8 +71,16 @@
 
   function showContact() {
     elements.forEach(function (el) {
-      replaceWithCta(el);
+      if (isLoop(el)) {
+        el.innerHTML = '';
+      } else {
+        replaceWithCta(el);
+      }
     });
+  }
+
+  function isLoop(el) {
+    return !!el.closest('ul.products, .qt-tabs__carousel-track, .qt-new-products__grid, .related.products');
   }
 
   function replaceWithCta(el) {
