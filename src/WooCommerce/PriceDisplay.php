@@ -60,8 +60,10 @@ class PriceDisplay {
 
 		$this->has_price_placeholders = true;
 
-		return '<span class="quest-price" data-sku="' . esc_attr( $sku ) . '">'
-			. '<span class="quest-price__loading">' . esc_html__( 'Loading...', 'quest-asap' ) . '</span>'
+		$contact = home_url( '/contact-us/' );
+
+		return '<span class="quest-price" data-sku="' . esc_attr( $sku ) . '" data-contact="' . esc_attr( $contact ) . '">'
+			. '<span class="quest-price__loading">' . esc_html__( 'Calculating Price', 'quest-asap' ) . '<span class="quest-price__dots"></span></span>'
 			. '</span>';
 	}
 

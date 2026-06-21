@@ -48,9 +48,6 @@ class CheckAvailability{
 		'<input id="port_sap" name="port" value="'. get_option('qsap_port') .'" hidden>'
 
 		. 
-		'<input id="ip_real_sap" name="ip_real_sap" value="'. $_SERVER['REMOTE_ADDR'] .'" hidden>'
-
-		. 
 		'<input id="key_sap" name="key" value="'. get_option('qsap_key') .'" hidden>'
 
 		. 

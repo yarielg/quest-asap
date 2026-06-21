@@ -27,7 +27,7 @@ class User{
 
       	$price_lists= array();
 
-      	$url = "http://$qsap_ip:$qsap_port/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
+      	$url = "https://$qsap_ip:643/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
       
         $file_headers = @get_headers($url);
       if(!$file_headers || $file_headers[0] == 'HTTP/1.1 404 Not Found') {
@@ -37,7 +37,7 @@ class User{
            $json = (array) json_decode($json); //Array de array std
             foreach ($json as $product) {
                   $product = (array)$product;
-                      if(!in_array($product['CustomerPriceList'], $price_lists) && $product['Company'] == 'QUEST TECHNOLOGY'){
+                      if(!in_array($product['CustomerPriceList'], $price_lists) && $product['Company'] == 'QUEST MANUFACTURING'){
                         array_push($price_lists, $product['CustomerPriceList']);
                       }  
             }
@@ -47,14 +47,14 @@ class User{
 		?>
 	    <h2><?php _e("Price List Inventory (SAP)", "blank"); ?></h2>
 	    <table class="form-table">
-	    <tr>
+	   <!-- <tr>
 	        <th><label for="category_pricing"><?php _e("Company"); ?></label></th>
 	        <td>
 	            <input type="text" name="category_pricing" id="address" value="<?php echo esc_attr( get_the_author_meta( 'category_pricing', $user->ID ) ); ?>" class="regular-text" /><br />
 	            <span class="description"><?php _e("Please enter your category pricing."); ?></span>
 	        </td>
 	        
-	    </tr>
+	    </tr>-->
 	    <tr>
 	    	<th><label for="price_list"><?php _e("Price List"); ?></label></th>
 	    	<td>

@@ -6,9 +6,11 @@
 
       echo "<h3 class='text-center mt-3'>Products list</h3>";
 
-      $url = "http://$qsap_ip:$qsap_port/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
-      
+      $url = "http://$qsap_ip:64000/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
+   
+
       $file_headers = @get_headers($url);
+  
       if(!$file_headers || $file_headers[0] == 'HTTP/1.1 404 Not Found') {
            echo '</ul>Connection Error, please test the connection <a href="admin.php?page=main-menu">HERE</a>'; 
       }else{

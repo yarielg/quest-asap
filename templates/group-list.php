@@ -6,7 +6,7 @@
 
       echo "<h3 class='text-center mt-3'>Customer Price Lists</h3>";
 
-      $url = "http://$qsap_ip:$qsap_port/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
+      $url = "http://$qsap_ip:64000/ItemService.svc/getItems?key=$qsap_key&itemcode=ALL&cardcode=ALL&customerpricelist=ALL";
       
       $file_headers = @get_headers($url);
       if(!$file_headers || $file_headers[0] == 'HTTP/1.1 404 Not Found') {
@@ -20,7 +20,7 @@
 
             foreach ($json as $product) {
                   $product = (array)$product;
-                      if(!in_array($product['CustomerPriceList'], $price_lists) && $product['Company'] == 'QUEST TECHNOLOGY'){
+                      if(!in_array($product['CustomerPriceList'], $price_lists) && $product['Company'] == 'QUEST MANUFACTURING'){
                         array_push($price_lists, $product['CustomerPriceList']);
                          echo '<li class="list-group-item">'. $product['CustomerPriceList'] .'</li>';
                       }  

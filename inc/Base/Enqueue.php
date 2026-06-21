@@ -32,6 +32,6 @@ class Enqueue{
 	function enqueue_frontend(){
 		//enqueue all our scripts frontend
 
-		wp_enqueue_script('my_frontend_scripts', PLUGIN_URL . '/assets/frontend.js' );
+		wp_enqueue_script('my_frontend_scripts', PLUGIN_URL . '/assets/frontend.js' ,array ('jquery'), '1.0', true );
 	}
 }

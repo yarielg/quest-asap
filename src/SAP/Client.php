@@ -34,7 +34,13 @@ class Client {
 		}
 
 		$data = $this->request( $sku, 'ALL', $price_list );
+
 		if ( is_wp_error( $data ) ) {
+			$saved = Cache::get_saved_price( $sku, $price_list );
+			if ( $saved !== false && ! empty( $saved['found'] ) ) {
+				$saved['cached'] = true;
+				return $saved;
+			}
 			return $data;
 		}
 
@@ -53,6 +59,10 @@ class Client {
 		}
 
 		Cache::set_price( $sku, $price_list, $result );
+
+		if ( $result['found'] ) {
+			Cache::save_price( $sku, $price_list, $result );
+		}
 
 		return $result;
 	}

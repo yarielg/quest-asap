@@ -50,7 +50,7 @@ class PriceHandler {
 		foreach ( $skus as $sku ) {
 			$result = $this->sap->get_price( $sku, $price_list );
 			if ( is_wp_error( $result ) ) {
-				$prices[ $sku ] = [ 'price' => 0, 'formatted' => '', 'found' => false ];
+				$prices[ $sku ] = [ 'price' => 0, 'formatted' => '', 'found' => false, 'unavailable' => true ];
 			} else {
 				$prices[ $sku ] = $result;
 			}

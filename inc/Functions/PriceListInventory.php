@@ -21,9 +21,11 @@ class PriceListInventory{
 	}
 
 	 function custom_price( $price, $product ) {
-
-
-	    return 'Loading...' ;
+	 	if(is_user_logged_in()){
+	 		return 'Loading....';
+	 	}else{
+	 		return 'Login for price' ;
+	 	}
 	}
 
 

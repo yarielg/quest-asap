@@ -28,6 +28,17 @@ class Cache {
 		set_transient( 'quest_sap_pricelists', $lists, self::PRICE_LIST_TTL );
 	}
 
+	public static function get_saved_price( string $sku, string $price_list ): array|false {
+		$key = self::saved_price_key( $sku, $price_list );
+		$val = get_option( $key );
+		return is_array( $val ) ? $val : false;
+	}
+
+	public static function save_price( string $sku, string $price_list, array $data ): void {
+		$data['cached_at'] = time();
+		update_option( self::saved_price_key( $sku, $price_list ), $data, false );
+	}
+
 	public static function flush(): void {
 		global $wpdb;
 		$wpdb->query(
@@ -37,5 +48,9 @@ class Cache {
 
 	private static function price_key( string $sku, string $price_list ): string {
 		return 'quest_sap_price_' . md5( $sku . '_' . $price_list );
+	}
+
+	private static function saved_price_key( string $sku, string $price_list ): string {
+		return 'quest_sap_saved_' . md5( $sku . '_' . $price_list );
 	}
 }
