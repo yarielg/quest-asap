@@ -42,7 +42,14 @@
 				<th scope="row"><label for="quest_asap_reviewer_emails"><?php esc_html_e( 'Dealer reviewers', 'quest-asap' ); ?></label></th>
 				<td>
 					<textarea id="quest_asap_reviewer_emails" name="quest_asap_reviewer_emails" rows="4" class="large-text code"><?php echo esc_textarea( (string) get_option( 'quest_asap_reviewer_emails', '' ) ); ?></textarea>
-					<p class="description"><?php esc_html_e( 'One e-mail address per line (for example the sales reps). Each gets new dealer applications with a link to approve (with a price list) or reject, without logging in, plus a weekly reminder of applications waiting more than 3 days. Leave empty to keep the e-mail above only.', 'quest-asap' ); ?></p>
+					<p class="description"><?php esc_html_e( 'One e-mail address per line (for example the sales reps). Each gets new dealer applications with a button to approve (with a price list) or reject, without logging in, plus a weekly reminder of applications waiting more than 3 days. Leave empty to keep the e-mail above only.', 'quest-asap' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="quest_asap_default_price_list"><?php esc_html_e( 'Default price list', 'quest-asap' ); ?></label></th>
+				<td>
+					<input type="text" id="quest_asap_default_price_list" name="quest_asap_default_price_list" value="<?php echo esc_attr( (string) get_option( 'quest_asap_default_price_list', '' ) ); ?>" class="regular-text">
+					<p class="description"><?php esc_html_e( 'Preselected when a reviewer approves a new dealer (they can still pick another). Leave empty to preselect the price list whose name contains "Distributor". Type the name exactly as in SAP.', 'quest-asap' ); ?></p>
 				</td>
 			</tr>
 		</table>

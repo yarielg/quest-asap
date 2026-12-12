@@ -30,7 +30,7 @@ add_filter( 'pre_wp_mail', function ( $ret, $atts ) use ( &$mails ) {
 }, 1, 2 );
 
 $saved_opts = [];
-foreach ( [ EmailReview::OPTION_REVIEWERS, EmailReview::OPTION_LAST_REM, 'quest_asap_notification_email' ] as $o ) {
+foreach ( [ EmailReview::OPTION_REVIEWERS, EmailReview::OPTION_LAST_REM, EmailReview::OPTION_DEFAULT, 'quest_asap_notification_email' ] as $o ) {
 	$saved_opts[ $o ] = get_option( $o, null );
 }
 $saved_lists = get_transient( 'quest_sap_pricelists' );
@@ -87,6 +87,10 @@ try {
 	$ok( $m1[0] !== '' && $m2[0] !== '' && $m1[0] !== $m2[0], 'each reviewer gets a different link' );
 	$ok( str_contains( $mails[0]['message'], 'WRN Test off' ) && str_contains( $mails[0]['message'], 'Phone: 000' ), 'e-mail shows the application details' );
 	$ok( ! str_contains( $m1[0], 'rep.one' ), 'reviewer address is not in the link' );
+	$ok( str_contains( $mails[0]['message'], '>Review application</a>' ) && str_contains( $mails[0]['message'], 'bgcolor="#CC0000"' ), 'e-mail has a "Review application" button' );
+	$ok( in_array( 'Content-Type: text/html; charset=UTF-8', (array) $mails[0]['headers'], true ) && str_contains( $mails[0]['message'], '<html' ), 'e-mail is sent as HTML' );
+	$ok( ! str_contains( $mails[0]['message'], 'QUESTCTA' ), 'no button marker left in the e-mail' );
+	$ok( str_contains( $mails[0]['message'], 'Button not working?' ), 'fallback "copy this link" line under the button' );
 	$l1 = $params( $m1[0] );
 
 	// ── 3. opening the link (GET) shows the form; bad links are refused
@@ -112,6 +116,20 @@ try {
 	set_transient( 'quest_sap_pricelists', [ 'LIST-A', 'LIST-B' ], HOUR_IN_SECONDS );
 	[ , $html ] = $review->handle( $l1, false );
 	$ok( str_contains( $html, '<select name="price_list"' ) && str_contains( $html, 'LIST-B' ), 'SAP price lists shown as a drop-down' );
+	// default price list: the "Distributor" one, unless the setting names another SAP list
+	set_transient( 'quest_sap_pricelists', [ 'LIST-A', 'DISTRIBUTOR NET', 'LIST-B' ], HOUR_IN_SECONDS );
+	delete_option( EmailReview::OPTION_DEFAULT );
+	[ , $html ] = $review->handle( $l1, false );
+	$ok( str_contains( $html, 'value="DISTRIBUTOR NET" selected' ), 'Distributor list preselected by default' );
+	update_option( EmailReview::OPTION_DEFAULT, 'LIST-B' );
+	[ , $html ] = $review->handle( $l1, false );
+	$ok( str_contains( $html, 'value="LIST-B" selected' ) && ! str_contains( $html, 'value="DISTRIBUTOR NET" selected' ), '"Default price list" setting wins' );
+	update_option( EmailReview::OPTION_DEFAULT, 'NOT-IN-SAP' );
+	[ , $html ] = $review->handle( $l1, false );
+	$ok( str_contains( $html, 'value="DISTRIBUTOR NET" selected' ), 'a setting that is not a SAP list falls back to Distributor' );
+	$ok( EmailReview::default_price_list( [ 'A', 'B' ] ) === '', 'no Distributor list and no setting: nothing preselected' );
+	delete_option( EmailReview::OPTION_DEFAULT );
+	set_transient( 'quest_sap_pricelists', [ 'LIST-A', 'LIST-B' ], HOUR_IN_SECONDS );
 	[ , $html ] = $post( $l1, [ 'decision' => 'approve', 'price_list' => '' ] );
 	$ok( str_contains( $html, 'Choose a price list' ) && EmailReview::is_waiting( get_userdata( $a ) ), 'approve without a price list refused' );
 	[ , $html ] = $post( $l1, [ 'decision' => 'approve', 'price_list' => 'NOT-IN-SAP' ] );
@@ -155,6 +173,10 @@ try {
 	add_filter( 'pre_http_request', fn() => new WP_Error( 'test', 'SAP down (test)' ), 1 );
 	[ , $html ] = $review->handle( $lc, false );
 	$ok( str_contains( $html, 'type the name exactly as in SAP' ) && str_contains( $html, 'type="text" name="price_list"' ), 'SAP unreachable: price list can be typed' );
+	update_option( EmailReview::OPTION_DEFAULT, 'DISTRIBUTOR NET' );
+	[ , $html ] = $review->handle( $lc, false );
+	$ok( str_contains( $html, 'value="DISTRIBUTOR NET"' ), 'SAP unreachable: the default is prefilled in the typed field' );
+	delete_option( EmailReview::OPTION_DEFAULT );
 	$post( $lc, [ 'decision' => 'approve', 'price_list' => 'TYPED-LIST' ] );
 	$ok( get_user_meta( $c, 'price_list', true ) === 'TYPED-LIST' && get_user_meta( $c, 'quest_account_status', true ) === 'approved', 'approve with a typed list when SAP is down' );
 
@@ -173,6 +195,7 @@ try {
 	$review->send_reminder();
 	$body = $mails[0]['message'] ?? '';
 	$ok( count( $mails ) === 2, 'reminder: one e-mail per reviewer' );
+	$ok( str_contains( $body, '>Review WRN Test waiting</a>' ), 'reminder: one button per application, named after the company' );
 	$ok( str_contains( $body, 'WRN Test waiting' ) && ! str_contains( $body, 'WRN Test fresh' ), 'reminder lists only applications waiting 3+ days' . ( str_contains( $body, 'WRN Test waiting' ) ? '' : ' [waiting missing]' ) . ( str_contains( $body, 'WRN Test fresh' ) ? ' [fresh listed]' : '' ) );
 	$ok( ! str_contains( $body, 'WRN Test off' ) && ! str_contains( $body, 'WRN Test reject' ), 'reminder skips decided applications' );
 	preg_match_all( '#quest_review=(\d+)#', html_entity_decode( $body ), $ids );   // HTML mail repeats each link (href + text)

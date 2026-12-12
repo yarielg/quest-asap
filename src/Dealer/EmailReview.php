@@ -21,6 +21,7 @@ final class EmailReview {
 
 	const OPTION_REVIEWERS = 'quest_asap_reviewer_emails';
 	const OPTION_LAST_REM  = 'quest_asap_review_reminder_last';
+	const OPTION_DEFAULT   = 'quest_asap_default_price_list';   // preselected on the review page; empty = the "Distributor" list
 	const CRON_HOOK        = 'quest_asap_review_reminder';
 	const LINK_DAYS        = 7;
 	const REMIND_AFTER     = 3 * DAY_IN_SECONDS;     // an application waiting this long goes into the reminder
@@ -131,13 +132,54 @@ final class EmailReview {
 		$site    = get_bloginfo( 'name' );
 		$company = (string) get_user_meta( $user_id, 'quest_company', true );
 		foreach ( $reviewers as $r ) {
-			$msg  = "A new dealer application is waiting for you.\n\n";
-			$msg .= self::summary( $user ) . "\n";
-			$msg .= "Review it (approve with a price list, or reject):\n" . self::link( $user_id, $r ) . "\n\n";
-			$msg .= 'This link is for you only and works for ' . self::LINK_DAYS . " days.\n";
-			wp_mail( $r, sprintf( '[%s] New dealer application: %s', $site, $company ), $msg );
+			$text = "A new dealer application is waiting for your review.\n\n" . self::summary( $user ) . "\n" . self::cta_token( 0 ) . "\n\n"
+				. 'Approve it with a price list, or reject it. This button is for you only and works for ' . self::LINK_DAYS . ' days.';
+			self::send( $r, sprintf( '[%s] New dealer application: %s', $site, $company ), $text,
+				[ [ 'Review application', self::link( $user_id, $r ), true ] ] );
 		}
 		return true;
+	}
+
+	// ───────────────────────── e-mail with buttons ─────────────────────────
+
+	/** Marker for button $i inside the plain text (letters/digits only, so escaping and link-making leave it alone). */
+	private static function cta_token( int $i ): string {
+		return 'QUESTCTA' . $i . 'X';
+	}
+
+	/**
+	 * Sends an HTML e-mail: the text in the site's e-mail design (theme quest_email_wrap, when present) with each
+	 * marker replaced by a button. A small "copy this link" line stays under the main button for mail apps that block buttons.
+	 * $ctas = [ [ label, url, primary ], ... ] in marker order.
+	 */
+	public static function send( string $to, string $subject, string $text, array $ctas ): bool {
+		$title = (string) preg_replace( '/^\[.*?\]\s*/', '', $subject );
+		if ( function_exists( 'quest_email_wrap' ) ) {
+			$html = quest_email_wrap( $text, $title );
+		} else {
+			$html = '<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif">'
+				. '<div style="max-width:600px;margin:0 auto;background:#fff;padding:32px;border-radius:8px;font-size:15px;line-height:1.7;color:#333">'
+				. '<h1 style="margin:0 0 24px;font-size:22px;color:#111">' . esc_html( $title ) . '</h1>' . nl2br( esc_html( $text ) ) . '</div></body></html>';
+		}
+		foreach ( array_values( $ctas ) as $i => [ $label, $url, $primary ] ) {
+			$html = str_replace( self::cta_token( $i ), self::button( (string) $label, (string) $url, (bool) $primary ), $html );
+		}
+		return wp_mail( $to, $subject, $html, [ 'Content-Type: text/html; charset=UTF-8' ] );
+	}
+
+	/** A button that also works in Outlook (table cell with the colour, link inside). */
+	private static function button( string $label, string $url, bool $primary ): string {
+		$pad  = $primary ? '14px 32px' : '10px 20px';
+		$size = $primary ? '17px' : '15px';
+		$out  = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px"><tr>'
+			. '<td align="center" bgcolor="#CC0000" style="border-radius:6px;background-color:#CC0000">'
+			. '<a href="' . esc_url( $url ) . '" target="_blank" style="display:inline-block;padding:' . $pad . ';font-family:Arial,Helvetica,sans-serif;font-size:' . $size
+			. ';font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px">' . esc_html( $label ) . '</a></td></tr></table>';
+		if ( $primary ) {
+			$out .= '<div style="font-size:12px;line-height:1.5;color:#888888;margin:6px 0 0">Button not working? Copy this link into your browser:<br>'
+				. '<span style="word-break:break-all;color:#888888">' . esc_html( $url ) . '</span></div>';
+		}
+		return $out;
 	}
 
 	private static function summary( \WP_User $user ): string {
@@ -177,15 +219,17 @@ final class EmailReview {
 		$site = get_bloginfo( 'name' );
 		$more = $total - count( $waiting );
 		foreach ( $reviewers as $r ) {
-			$msg = sprintf( "%d dealer application%s still waiting for a decision:\n\n", $total, $total === 1 ? ' is' : 's are' );
-			foreach ( $waiting as $u ) {
-				$msg .= self::summary( $u ) . 'Review: ' . self::link( $u->ID, $r ) . "\n\n";
+			$text = sprintf( "%d dealer application%s still waiting for a decision:\n\n", $total, $total === 1 ? ' is' : 's are' );
+			$ctas = [];
+			foreach ( $waiting as $i => $u ) {
+				$text  .= self::summary( $u ) . self::cta_token( $i ) . "\n\n";
+				$ctas[] = [ 'Review ' . ( (string) get_user_meta( $u->ID, 'quest_company', true ) ?: 'application' ), self::link( $u->ID, $r ), false ];
 			}
 			if ( $more > 0 ) {
-				$msg .= sprintf( "…and %d more (older). All of them: %s\n\n", $more, admin_url( 'admin.php?page=quest-sap-dealers&status=pending' ) );
+				$text .= sprintf( "…and %d more (older). All of them: %s\n\n", $more, admin_url( 'admin.php?page=quest-sap-dealers&status=pending' ) );
 			}
-			$msg .= 'Each link works for ' . self::LINK_DAYS . " days.\n";
-			wp_mail( $r, sprintf( '[%s] %d dealer application%s waiting', $site, $total, $total === 1 ? '' : 's' ), $msg );
+			$text .= 'Each button is for you only and works for ' . self::LINK_DAYS . ' days.';
+			self::send( $r, sprintf( '[%s] %d dealer application%s waiting', $site, $total, $total === 1 ? '' : 's' ), $text, $ctas );
 		}
 		update_option( self::OPTION_LAST_REM, time(), false );
 	}
@@ -250,6 +294,23 @@ final class EmailReview {
 			$by ? ' by ' . $by : '', $at ? ' on ' . wp_date( 'M j, Y g:i a', $at ) : '' ) );
 	}
 
+	/**
+	 * The price list preselected for a new dealer: the "Default price list" setting when it is one of the SAP lists
+	 * (or SAP can't be reached), otherwise the first list whose name contains "distributor"; '' = none.
+	 */
+	public static function default_price_list( array $lists ): string {
+		$set = trim( (string) get_option( self::OPTION_DEFAULT, '' ) );
+		if ( $set !== '' && ( ! $lists || in_array( $set, $lists, true ) ) ) {
+			return $set;
+		}
+		foreach ( $lists as $l ) {
+			if ( stripos( (string) $l, 'distrib' ) !== false ) {
+				return (string) $l;
+			}
+		}
+		return '';
+	}
+
 	/** Price lists from SAP; [] when SAP can't be reached (the form then takes the name typed in). */
 	private function price_lists(): array {
 		if ( ! $this->sap->is_configured() ) {
@@ -266,10 +327,11 @@ final class EmailReview {
 			[ $k, $v ] = array_pad( explode( ': ', $line, 2 ), 2, '' );
 			$rows     .= '<tr><th>' . esc_html( $k ) . '</th><td>' . esc_html( $v ) . '</td></tr>';
 		}
+		$pick  = self::default_price_list( $lists );
 		$field = $lists
 			? '<select name="price_list" id="pl" required><option value="">Choose a price list…</option>' . implode( '', array_map(
-				fn( $l ) => '<option value="' . esc_attr( $l ) . '">' . esc_html( $l ) . '</option>', $lists ) ) . '</select>'
-			: '<input type="text" name="price_list" id="pl" required placeholder="Price list name, as in SAP">'
+				fn( $l ) => '<option value="' . esc_attr( $l ) . '"' . selected( $l, $pick, false ) . '>' . esc_html( $l ) . '</option>', $lists ) ) . '</select>'
+			: '<input type="text" name="price_list" id="pl" required placeholder="Price list name, as in SAP" value="' . esc_attr( $pick ) . '">'
 			  . '<p class="note">The price lists could not be loaded from SAP right now: type the name exactly as in SAP.</p>';
 		$hidden = '';
 		foreach ( [ 'quest_review' => $user->ID, 'r' => $link['rid'], 'x' => $link['exp'], 's' => $link['sig'] ] as $k => $v ) {
