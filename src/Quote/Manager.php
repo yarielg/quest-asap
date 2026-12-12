@@ -119,11 +119,18 @@ class Manager {
 
 	public function render_loop_quote_button(): void {
 		global $product;
-		if ( ! is_user_logged_in() ) {
+		if ( ! self::can_quote() ) {
 			return;
 		}
-		$user = wp_get_current_user();
-		if ( in_array( 'quest_pending', (array) $user->roles, true ) ) {
+		// Variable products are quoted per option from the options table on the product page
+		if ( $product->is_type( 'variable' ) ) {
+			?>
+			<div class="quest-loop-quote">
+				<a href="<?php echo esc_url( $product->get_permalink() ); ?>" class="quest-loop-quote__btn">
+					<?php esc_html_e( 'Select Option', 'quest-asap' ); ?>
+				</a>
+			</div>
+			<?php
 			return;
 		}
 		?>
@@ -156,6 +163,10 @@ class Manager {
 		if ( ! $product ) {
 			wp_send_json_error( [ 'message' => 'Product not found.' ] );
 		}
+		// A variable parent has no SKU; the dealer must pick an option
+		if ( $product->is_type( 'variable' ) ) {
+			wp_send_json_error( [ 'message' => __( 'Please choose an option to add to your quote.', 'quest-asap' ) ] );
+		}
 
 		$items = self::get_items();
 		$items[ $product_id ] = [
@@ -166,7 +177,7 @@ class Manager {
 		self::save_items( $items );
 
 		wp_send_json_success( [
-			'message' => sprintf( __( '%s added to your quote.', 'quest-asap' ), $product->get_name() ),
+			'message' => sprintf( __( '%s added to your quote.', 'quest-asap' ), self::item_name( $product ) ),
 			'count'   => count( $items ),
 		] );
 	}
@@ -232,7 +243,7 @@ class Manager {
 			}
 			$message .= sprintf(
 				"%-40s SKU: %-15s Qty: %d\n",
-				$product->get_name(),
+				self::item_name( $product ),
 				$product->get_sku(),
 				$item['quantity']
 			);
@@ -264,6 +275,35 @@ class Manager {
 	}
 
 	// --- Data helpers ---
+
+	// "Product — Option" for variations, so the chosen option is clear in the quote page and emails
+	public static function item_name( \WC_Product $product ): string {
+		if ( ! $product->is_type( 'variation' ) ) {
+			return $product->get_name();
+		}
+		$parent = wc_get_product( $product->get_parent_id() );
+		$option = wc_get_formatted_variation( $product, true, false );
+		$name   = $parent ? $parent->get_name() : $product->get_name();
+		return $option ? $name . ' — ' . $option : $name;
+	}
+
+	// Variations usually have no image of their own; fall back to the parent's
+	public static function item_image_id( \WC_Product $product ): int {
+		$id = (int) $product->get_image_id();
+		if ( ! $id && $product->get_parent_id() ) {
+			$parent = wc_get_product( $product->get_parent_id() );
+			$id     = $parent ? (int) $parent->get_image_id() : 0;
+		}
+		return $id;
+	}
+
+	// Logged-in users who are not pending approval; also used by the theme's options table
+	public static function can_quote(): bool {
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		return ! in_array( 'quest_pending', (array) wp_get_current_user()->roles, true );
+	}
 
 	public static function get_items(): array {
 		if ( ! is_user_logged_in() ) {

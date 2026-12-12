@@ -12,19 +12,21 @@ class StockAvailability {
 	}
 
 	public function render(): void {
-		if ( ! $this->user_can_check() ) {
+		if ( ! self::can_check() ) {
 			return;
 		}
 
 		global $product;
 		$sku = $product->get_sku();
-		if ( ! $sku ) {
+		// Variable products have no parent SKU: the button stays hidden until an option is picked in the dropdown
+		$variable = ! $sku && $product->is_type( 'variable' );
+		if ( ! $sku && ! $variable ) {
 			return;
 		}
 
 		wp_enqueue_script( 'quest-asap-stock' );
 		?>
-		<div class="quest-stock-trigger">
+		<div class="quest-stock-trigger<?php echo $variable ? ' js-stock-variation' : ''; ?>"<?php echo $variable ? ' hidden' : ''; ?>>
 			<button type="button" class="quest-stock-trigger__btn js-stock-modal-open" data-sku="<?php echo esc_attr( $sku ); ?>" data-product="<?php echo esc_attr( $product->get_name() ); ?>">
 				<span class="quest-stock-trigger__icon">
 					<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
@@ -36,7 +38,7 @@ class StockAvailability {
 	}
 
 	public function render_modal(): void {
-		if ( ! $this->user_can_check() ) {
+		if ( ! self::can_check() ) {
 			return;
 		}
 		if ( ! is_product() ) {
@@ -73,7 +75,8 @@ class StockAvailability {
 		<?php
 	}
 
-	private function user_can_check(): bool {
+	// Dealers and admins only; also used by the theme's options table and the stock AJAX handler
+	public static function can_check(): bool {
 		if ( ! is_user_logged_in() ) {
 			return false;
 		}

@@ -7,8 +7,11 @@
     if (!btn) return;
 
     var productId = btn.getAttribute('data-product-id');
-    var qtyInput = document.getElementById('quest-quote-qty');
+    // Only the single-product form has a qty field; loop and options-table buttons add 1 (editable on the quote page)
+    var actions = btn.closest('.quest-quote-actions');
+    var qtyInput = actions ? actions.querySelector('.quest-quote-actions__input') : null;
     var quantity = qtyInput ? parseInt(qtyInput.value, 10) || 1 : 1;
+    var doneText = btn.getAttribute('data-done-text') || 'Update Quote';
 
     btn.disabled = true;
     var originalText = btn.textContent;
@@ -21,7 +24,7 @@
         btn.classList.add('quest-add-to-quote--added');
         showToast(data.data.message, data.data.count);
         setTimeout(function () {
-          btn.textContent = 'Update Quote';
+          btn.textContent = doneText;
           btn.classList.remove('quest-add-to-quote--added');
         }, 2000);
       } else {

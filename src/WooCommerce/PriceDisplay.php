@@ -58,6 +58,11 @@ class PriceDisplay {
 			return '<a href="' . esc_url( $contact ) . '" class="quest-contact-price">' . esc_html__( 'Contact Us for Pricing', 'quest-asap' ) . '</a>';
 		}
 
+		// Options carry the SKUs; their prices show in the theme's options table
+		if ( ! $sku && $product->is_type( 'variable' ) ) {
+			return '';
+		}
+
 		if ( ! $sku ) {
 			return '<span class="quest-no-sku">' . esc_html__( 'Price unavailable', 'quest-asap' ) . '</span>';
 		}

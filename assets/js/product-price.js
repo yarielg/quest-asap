@@ -56,10 +56,8 @@
 
       if (info && info.found && info.formatted) {
         el.innerHTML = '<span class="quest-price__value">' + escHtml(info.formatted) + '</span>';
-      } else if (isLoop(el)) {
-        el.innerHTML = '';
       } else {
-        replaceWithCta(el);
+        noPrice(el);
       }
     });
   };
@@ -70,13 +68,17 @@
   xhr.send(body);
 
   function showContact() {
-    elements.forEach(function (el) {
-      if (isLoop(el)) {
-        el.innerHTML = '';
-      } else {
-        replaceWithCta(el);
-      }
-    });
+    elements.forEach(noPrice);
+  }
+
+  function noPrice(el) {
+    if (isLoop(el)) {
+      el.innerHTML = '';
+    } else if (el.closest('.qt-single-options')) {
+      el.textContent = '—';
+    } else {
+      replaceWithCta(el);
+    }
   }
 
   function isLoop(el) {

@@ -6,6 +6,9 @@ defined( 'ABSPATH' ) || exit;
 
 class Client {
 
+	private const DOWN_FLAG     = 'quest_asap_sap_down';
+	private const DOWN_COOLDOWN = 5 * MINUTE_IN_SECONDS;
+
 	private string $ip;
 	private string $port;
 	private string $key;
@@ -115,7 +118,7 @@ class Client {
 		return $lists;
 	}
 
-	public function test_connection(): true|\WP_Error {
+	public function test_connection(): bool|\WP_Error {
 		if ( ! $this->is_configured() ) {
 			return new \WP_Error( 'not_configured', 'SAP connection is not configured.' );
 		}
@@ -142,12 +145,19 @@ class Client {
 			return new \WP_Error( 'parse_error', 'Invalid response from SAP.' );
 		}
 
+		delete_transient( self::DOWN_FLAG );
+
 		return true;
 	}
 
 	private function request( string $itemcode, string $cardcode, string $pricelist ): array|\WP_Error {
 		if ( ! $this->is_configured() ) {
 			return new \WP_Error( 'not_configured', 'SAP connection is not configured.' );
+		}
+
+		// Fail fast: after a connection failure, skip SAP calls for a few minutes instead of waiting on each timeout
+		if ( get_transient( self::DOWN_FLAG ) ) {
+			return new \WP_Error( 'sap_unreachable', 'SAP is unreachable, retrying after cooldown.' );
 		}
 
 		$url = $this->build_url( $itemcode, $cardcode, $pricelist );
@@ -158,6 +168,8 @@ class Client {
 		] );
 
 		if ( is_wp_error( $response ) ) {
+			set_transient( self::DOWN_FLAG, 1, self::DOWN_COOLDOWN );
+			error_log( 'Quest ASAP: SAP request failed, pausing SAP calls for ' . self::DOWN_COOLDOWN . 's. ' . $response->get_error_message() );
 			return $response;
 		}
 

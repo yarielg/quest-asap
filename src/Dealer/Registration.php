@@ -7,7 +7,9 @@ defined( 'ABSPATH' ) || exit;
 class Registration {
 
 	public function register(): void {
-		add_action( 'template_redirect', [ $this, 'handle_registration' ] );
+		// Priority 5: runs before the theme copy of this handler (priority 10), so removing that copy works.
+		add_action( 'template_redirect', [ $this, 'handle_registration' ], 5 );
+		add_action( 'wp_footer', [ $this, 'form_guard_fields' ] );
 	}
 
 	public function handle_registration(): void {
@@ -15,8 +17,19 @@ class Registration {
 			return;
 		}
 
+		// This plugin is the only handler for the dealer form: stop the theme copy of the same handler,
+		// otherwise an application refused here would still be created there.
+		remove_action( 'template_redirect', 'quest_handle_registration' );
+
 		if ( ! wp_verify_nonce( $_POST['quest_register_nonce'], 'quest_register' ) ) {
 			wc_add_notice( __( 'Security check failed. Please try again.', 'quest-asap' ), 'error' );
+			return;
+		}
+
+		$spam = Spam_Guard::check( sanitize_email( $_POST['reg_email'] ?? '' ) );
+		if ( '' !== $spam ) {
+			Spam_Guard::count( $spam );
+			wc_add_notice( __( 'We could not verify your application. Please reload the page and try again.', 'quest-asap' ), 'error' );
 			return;
 		}
 
@@ -86,6 +99,7 @@ class Registration {
 			update_user_meta( $user_id, $key, $val );
 		}
 
+		Spam_Guard::remember_ip();
 		$this->send_admin_notification( $user_id, $fields );
 		$this->send_user_pending_email( $fields );
 
@@ -162,6 +176,14 @@ class Registration {
 		$message .= "The {$site_name} Team\n";
 
 		wp_mail( $f['email'], $subject, $message );
+	}
+
+	/** Adds the hidden time token and trap field to the dealer form (no theme edit needed). */
+	public function form_guard_fields(): void {
+		if ( is_user_logged_in() || ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+			return;
+		}
+		Spam_Guard::print_fields_script();
 	}
 
 	public static function get_notification_email(): string {

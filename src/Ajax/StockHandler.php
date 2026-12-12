@@ -5,6 +5,7 @@ namespace QuestAsap\Ajax;
 defined( 'ABSPATH' ) || exit;
 
 use QuestAsap\SAP\Client;
+use QuestAsap\WooCommerce\StockAvailability;
 
 class StockHandler {
 
@@ -16,11 +17,14 @@ class StockHandler {
 
 	public function register(): void {
 		add_action( 'wp_ajax_quest_check_stock', [ $this, 'handle' ] );
-		add_action( 'wp_ajax_nopriv_quest_check_stock', [ $this, 'handle' ] );
 	}
 
 	public function handle(): void {
 		check_ajax_referer( 'quest_asap_nonce', 'nonce' );
+
+		if ( ! StockAvailability::can_check() ) {
+			wp_send_json_error( [ 'message' => 'Not allowed.' ], 403 );
+		}
 
 		$sku      = sanitize_text_field( $_POST['sku'] ?? '' );
 		$quantity = absint( $_POST['quantity'] ?? 0 );

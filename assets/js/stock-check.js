@@ -126,4 +126,20 @@
     resultMsg.textContent = message;
     resultBox.hidden = false;
   }
+
+  // Variable products: point the button at the option picked in the dropdown (WooCommerce fires jQuery events)
+  if (window.jQuery) {
+    window.jQuery(document)
+      .on('found_variation', '.variations_form', function (e, variation) {
+        var wrap = document.querySelector('.js-stock-variation');
+        if (!wrap) return;
+        var btn = wrap.querySelector('.js-stock-modal-open');
+        btn.setAttribute('data-sku', variation.sku || '');
+        wrap.hidden = !variation.sku;
+      })
+      .on('reset_data hide_variation', '.variations_form', function () {
+        var wrap = document.querySelector('.js-stock-variation');
+        if (wrap) wrap.hidden = true;
+      });
+  }
 })();
