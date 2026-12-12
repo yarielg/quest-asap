@@ -45,6 +45,9 @@ class Settings {
 		register_setting( 'quest_sap_settings', 'quest_asap_notification_email', [
 			'sanitize_callback' => 'sanitize_email',
 		] );
+		register_setting( 'quest_sap_settings', \QuestAsap\Dealer\EmailReview::OPTION_REVIEWERS, [
+			'sanitize_callback' => [ \QuestAsap\Dealer\EmailReview::class, 'sanitize_reviewers' ],
+		] );
 	}
 
 	public function render_page(): void {

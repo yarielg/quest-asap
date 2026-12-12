@@ -100,7 +100,12 @@ class Registration {
 		}
 
 		Spam_Guard::remember_ip();
-		$this->send_admin_notification( $user_id, $fields );
+		// Reviewers set: each gets their own approve/reject link. The notification address keeps the old e-mail
+		// unless it is one of the reviewers. No reviewers: unchanged.
+		$to_reviewers = EmailReview::notify_reviewers( $user_id );
+		if ( ! $to_reviewers || ! in_array( strtolower( self::get_notification_email() ), EmailReview::reviewers(), true ) ) {
+			$this->send_admin_notification( $user_id, $fields );
+		}
 		$this->send_user_pending_email( $fields );
 
 		wc_add_notice( __( 'Your application has been submitted! We will review it and get back to you shortly.', 'quest-asap' ), 'success' );

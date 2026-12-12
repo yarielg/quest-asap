@@ -3,7 +3,7 @@
  * Plugin Name:  Quest SAP Integration
  * Plugin URI:   https://questtechnologyintl.com
  * Description:  SAP integration for dealer pricing, stock availability, and dealer account management.
- * Version:      2.1.3
+ * Version:      2.2.0
  * Author:       Quest Technology International
  * Requires PHP: 8.0
  * WC requires at least: 8.0
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'QUEST_ASAP_VERSION', '2.1.3' );
+define( 'QUEST_ASAP_VERSION', '2.2.0' );
 define( 'QUEST_ASAP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'QUEST_ASAP_URL', plugin_dir_url( __FILE__ ) );
 
@@ -41,6 +41,10 @@ add_action( 'plugins_loaded', function (): void {
 
 register_activation_hook( __FILE__, function (): void {
 	QuestAsap\Plugin::activate();
+} );
+
+register_deactivation_hook( __FILE__, function (): void {
+	wp_clear_scheduled_hook( 'quest_asap_review_reminder' );
 } );
 
 add_action( 'before_woocommerce_init', function (): void {

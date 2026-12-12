@@ -21,6 +21,7 @@ final class Plugin {
 		( new Dealer\Roles() )->register();
 		( new Dealer\Registration() )->register();
 		( new Dealer\Approval() )->register();
+		( new Dealer\EmailReview( $sap ) )->register();
 		( new Dealer\Endpoints() )->register();
 		( new Dealer\Restrictions() )->register();
 
