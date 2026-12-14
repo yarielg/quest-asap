@@ -159,8 +159,9 @@ class Approval {
 
 		$subject = sprintf( '[%s] Account Application Update', $site_name );
 		$message  = "Hi {$user->first_name},\n\n";
-		$message .= "After reviewing your application, we are unable to approve your dealer account at this time.\n";
-		$message .= "If you have questions, please contact us.\n\n";
+		$message .= "After reviewing your application, we are unable to approve your dealer account at this time. ";
+		$message .= "Please contact us at sales@qtinet.com for product availability and a list of authorized distributors in your area, or for any technical support. ";
+		$message .= "Thank you for your interest in Quest products.\n\n";
 		$message .= "Best regards,\nThe {$site_name} Team\n";
 
 		wp_mail( $user->user_email, $subject, $message );

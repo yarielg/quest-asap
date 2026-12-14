@@ -161,6 +161,8 @@ try {
 	[ , $html ] = $post( $lb, [ 'decision' => 'reject' ] );
 	$ok( get_user_meta( $b, 'quest_account_status', true ) === 'rejected' && ! EmailReview::is_waiting( get_userdata( $b ) ), 'reject records the decision' );
 	$ok( count( array_filter( $mails, fn( $x ) => $x['to'] === get_userdata( $b )->user_email ) ) === 1, 'applicant told by e-mail' );
+	$rej = array_values( array_filter( $mails, fn( $x ) => $x['to'] === get_userdata( $b )->user_email ) );
+	$ok( isset( $rej[0] ) && str_contains( $rej[0]['message'], 'Please contact us at sales@qtinet.com for product availability' ) && ! str_contains( $rej[0]['message'], 'If you have questions' ), 'rejection e-mail uses the 2.2.1 wording' );
 
 	// ── 10. removing a reviewer stops their links; SAP down = typed price list
 	$c  = $applicant( 'removed' );
